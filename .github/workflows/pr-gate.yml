@@ -1,0 +1,29 @@
+# PR gate caller (ci-rfc C38). The job lives in Nobe-team/.github (C37); this file only passes the repo's inputs.
+# Check run: `gate / gate`; commit status: `gate` (the ruleset's required context). First PR check this repo has had
+# (main.yml only publishes on a release). The repo has no lint, formatter or type-check script, and `npm test`
+# (karma, Chrome, singleRun false) never exits in CI, so the gate runs only the no-draft check and posts `gate`.
+# post-merge.yml runs the build.
+name: PR gate
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review, converted_to_draft]
+
+concurrency:
+  group: gate-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+  pull-requests: read
+  statuses: write
+
+jobs:
+  gate:
+    uses: Nobe-team/.github/.github/workflows/pr-gate.yml@main
+    with:
+      node_version: "16.20.2" # as main.yml (the release build); .nvmrc says 16
+      package_manager: npm # package-lock.json is the only lockfile
+      # No registry_scope: every package in package-lock.json is public (publishConfig is for the release only).
+      # No wip_limit: the repo is not in controls/wip-limits.json.
+      # No commands: the repo has no lint, prettier, type-check or CI-runnable test script.
+    secrets: inherit

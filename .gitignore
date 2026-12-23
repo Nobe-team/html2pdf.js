@@ -1,3 +1,6 @@
 node_modules/
 .archive/
 .devel/
+
+# rule 27: local notes never go in a PR
+.claude-local/

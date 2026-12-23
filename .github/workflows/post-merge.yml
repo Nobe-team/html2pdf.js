@@ -1,0 +1,31 @@
+# Post-merge caller (ci-rfc C38). Full suite after every merge; writes `post-merge/full-suite` on the merge commit
+# (gates deploy, not merge); red -> `post-merge-red` issue. Re-run: gh workflow run post-merge.yml --ref main.
+# First post-merge this repo has had: the build main.yml runs before a release (`npm run build` = clean + webpack).
+# No test_command: `npm test` runs karma in Chrome with singleRun false and no activity timeout, so it never exits.
+name: Post-merge
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: post-merge-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+  statuses: write
+  issues: write
+  pull-requests: read
+
+jobs:
+  post-merge:
+    uses: Nobe-team/.github/.github/workflows/post-merge.yml@main
+    with:
+      node_version: "16.20.2" # same as the gate (the dependency cache key must match)
+      package_manager: npm # package-lock.json is the only lockfile
+      # CodeBuild only when the repo variable says so; anything else runs on ubuntu-latest. The project
+      # html2pdf.js-ci does not exist and CI_RUNNER is unset here, so this runs on ubuntu-latest.
+      codebuild_project: ${{ vars.CI_RUNNER == 'codebuild' && 'html2pdf.js-ci' || '' }}
+      build_command: npm run build
+    secrets: inherit
